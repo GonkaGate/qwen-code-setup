@@ -31,9 +31,10 @@ The runtime:
 3. Parse and record the local Qwen Code version.
 4. Collect the GonkaGate API key through a safe input.
 5. Fetch `https://api.gonkagate.com/v1/models` with that key.
-6. Parse and dedupe the live GonkaGate model catalog.
-7. Choose the setup default from the first fetched model or the live model
-   picker.
+6. Parse and dedupe the live GonkaGate model catalog, keeping whatever optional
+   display metadata the gateway returned and dropping what it did not.
+7. Choose the setup default from the first fetched model, in live response
+   order, or from the live model picker.
 8. Merges managed GonkaGate settings into Qwen Code user settings, including
    the fetched models in `modelProviders.openai[]`.
 9. Persist the secret in user-level `settings.env.GONKAGATE_API_KEY`.

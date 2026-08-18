@@ -22,11 +22,26 @@ test("--yes selects the first live model after availability", async () => {
 
   assert.equal(result.ok, true);
   if (result.ok) {
-    assert.equal(
-      result.selectedModelId,
-      "qwen/qwen3-235b-a22b-instruct-2507-fp8",
-    );
+    assert.equal(result.selectedModelId, LIVE_MODEL_CATALOG.models[0]?.id);
     assert.equal(result.pickerRendered, false);
+  }
+});
+
+test("--yes default follows live response order, not a checked-in preference", async () => {
+  const reversedModels = [...LIVE_MODELS_WITH_UNKNOWN].reverse();
+  const reversed = await selectSetupModel(
+    { yes: true },
+    createFakeInstallDependencies(),
+    {
+      models: reversedModels,
+      modelIds: reversedModels.map((model) => model.id),
+    },
+  );
+
+  assert.equal(reversed.ok, true);
+  if (reversed.ok) {
+    assert.equal(reversed.selectedModelId, reversedModels[0]?.id);
+    assert.notEqual(reversed.selectedModelId, LIVE_MODEL_CATALOG.models[0]?.id);
   }
 });
 
@@ -69,6 +84,43 @@ test("interactive picker shows live names and ids", async () => {
   if (available.ok) {
     assert.equal(available.pickerRendered, true);
     assert.equal(available.selectedModelId, UNKNOWN_LIVE_MODEL.id);
+  }
+});
+
+test("picker labels use live metadata only when the gateway returned it", async () => {
+  const models = [
+    {
+      id: "vendor-a/model-one",
+      name: "Vendor A Model One",
+      description: "Long-context flash model.",
+      contextLength: 400000,
+    },
+    { id: "vendor-b/model-two", name: "Vendor B Model Two" },
+    { id: "vendor-c/model-three" },
+  ];
+  let renderedChoices: readonly string[] = [];
+  const selected = await selectSetupModel(
+    { yes: false },
+    createFakeInstallDependencies({
+      prompts: {
+        secret: async () => "gp-secret",
+        select: async (_message, choices) => {
+          renderedChoices = choices;
+          return choices[0];
+        },
+      },
+    }),
+    { models, modelIds: models.map((model) => model.id) },
+  );
+
+  assert.deepEqual(renderedChoices, [
+    "Vendor A Model One (vendor-a/model-one) - 400,000 token context",
+    "Vendor B Model Two (vendor-b/model-two)",
+    "vendor-c/model-three",
+  ]);
+  assert.equal(selected.ok, true);
+  if (selected.ok) {
+    assert.equal(selected.selectedModelId, "vendor-a/model-one");
   }
 });
 

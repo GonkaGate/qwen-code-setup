@@ -77,6 +77,16 @@ These audited assumptions are the current implementation contract:
 - authenticated `/v1/models` is the source of truth for user-visible model ids,
   names, `--model` validation, default selection, and managed provider writes
 - no checked-in GonkaGate model id list may become the runtime source of truth
+- no checked-in default, recommended, or required model id may exist; the
+  non-interactive default is `models[0]` in live response order, and the
+  installer must not rank, sort, or prefer models client-side
+- `id` is the only `/v1/models` field the installer may require; `name`,
+  `description`, and `context_length` (also accepted as `contextLength`) are
+  optional and may arrive absent or `null`. `name` falls back to the model id,
+  `description` is omitted, and an unusable `context_length` is dropped rather
+  than defaulted to `0` or `null`
+- no context window may be written into Qwen Code settings; the audited
+  `modelProviders.openai[]` entry schema has no field for one
 - `qwen auth` is removed in the audited baseline; status is an interactive
   `/doctor` concern rather than a standalone `qwen auth status` command
 - `modelProviders` is currently marked with `replace` merge semantics, so

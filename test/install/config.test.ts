@@ -6,7 +6,10 @@ import {
   mutateProjectActivationSettings,
   mutateUserSettings,
 } from "../../src/install/managed-config-mutations.js";
-import { createManagedProviderEntries } from "../../src/install/managed-provider-config.js";
+import {
+  createManagedProviderEntries,
+  isManagedProviderEntry,
+} from "../../src/install/managed-provider-config.js";
 import { readQwenSettings } from "../../src/install/qwen-settings.js";
 import { LIVE_MODELS, UNKNOWN_LIVE_MODEL } from "./model-fixtures.js";
 import { createMemoryFileSystem } from "./test-deps.js";
@@ -110,6 +113,34 @@ test("managed user mutation replaces prior managed entries without duplicates", 
         "gp-new",
       );
     }
+  }
+});
+
+test("managed provider entries fall back to the model id and keep the ownership marker", () => {
+  const [idOnly, named, described] = createManagedProviderEntries([
+    { id: "vendor-c/model-three" },
+    { id: "vendor-b/model-two", name: "Vendor B Model Two" },
+    {
+      id: "vendor-a/model-one",
+      name: "Vendor A Model One",
+      description: "Long-context flash model.",
+      contextLength: 400000,
+    },
+  ]);
+
+  assert.equal(idOnly?.name, "vendor-c/model-three via GonkaGate");
+  assert.equal(idOnly?.description, "Managed by @gonkagate/qwen-code-setup");
+  assert.equal(named?.name, "Vendor B Model Two via GonkaGate");
+  assert.equal(named?.description, "Managed by @gonkagate/qwen-code-setup");
+  assert.equal(
+    described?.description,
+    "Long-context flash model. (Managed by @gonkagate/qwen-code-setup)",
+  );
+
+  for (const entry of [idOnly, named, described]) {
+    assert.equal(isManagedProviderEntry(entry), true);
+    assert.equal(Object.hasOwn(entry ?? {}, "contextLength"), false);
+    assert.equal(Object.hasOwn(entry ?? {}, "context_length"), false);
   }
 });
 

@@ -5,6 +5,10 @@ import {
   extractModelsFromModelsResponse,
   fetchGonkagateModels,
 } from "../../src/install/gonkagate-client.js";
+import {
+  enrichedModelsResponseBody,
+  legacyModelsResponseBody,
+} from "./model-fixtures.js";
 import { createFakeInstallDependencies } from "./test-deps.js";
 
 test("GonkaGate models client sends authenticated GET request through HTTP adapter", async () => {
@@ -133,5 +137,62 @@ test("models response parser extracts ids and ignores extra object fields", () =
       }),
     ),
     [{ id: "model-a", name: "Model A" }],
+  );
+});
+
+test("id-only gateway responses parse without inventing catalog metadata", () => {
+  const models = extractModelsFromModelsResponse(
+    legacyModelsResponseBody([{ id: "vendor-a/model-one" }]),
+  );
+
+  assert.deepEqual(models, [{ id: "vendor-a/model-one" }]);
+  assert.equal(Object.hasOwn(models[0] ?? {}, "name"), false);
+  assert.equal(Object.hasOwn(models[0] ?? {}, "description"), false);
+  assert.equal(Object.hasOwn(models[0] ?? {}, "contextLength"), false);
+});
+
+test("enriched gateway responses carry metadata and drop null metadata", () => {
+  const models = extractModelsFromModelsResponse(enrichedModelsResponseBody());
+
+  assert.deepEqual(models, [
+    {
+      id: "vendor-a/model-one",
+      name: "Vendor A Model One",
+      description: "Long-context flash model.",
+      contextLength: 400000,
+    },
+    { id: "vendor-b/model-two" },
+  ]);
+});
+
+test("context window is read from snake_case or camelCase and never faked", () => {
+  const contextLengths = (body: unknown): (number | undefined)[] =>
+    extractModelsFromModelsResponse(JSON.stringify(body)).map(
+      (model) => model.contextLength,
+    );
+
+  assert.deepEqual(
+    contextLengths({
+      data: [
+        { id: "snake", context_length: 240000 },
+        { id: "camel", contextLength: 180000 },
+        { id: "both-prefers-snake", context_length: 400000, contextLength: 1 },
+      ],
+    }),
+    [240000, 180000, 400000],
+  );
+
+  assert.deepEqual(
+    contextLengths({
+      data: [
+        { id: "null-value", context_length: null },
+        { id: "absent" },
+        { id: "zero", context_length: 0 },
+        { id: "negative", context_length: -1 },
+        { id: "fractional", context_length: 1.5 },
+        { id: "stringified", context_length: "400000" },
+      ],
+    }),
+    [undefined, undefined, undefined, undefined, undefined, undefined],
   );
 });

@@ -13,6 +13,15 @@ export interface ManagedOpenAiProviderEntry {
   readonly generationConfig?: unknown;
 }
 
+/**
+ * Builds the managed `modelProviders.openai[]` catalog from exactly what the
+ * authenticated `/v1/models` response returned for this run.
+ *
+ * Only `id` is guaranteed. A missing display `name` falls back to the model id,
+ * and a missing model `description` leaves the ownership marker alone, so a
+ * gateway that returns id-only entries produces byte-identical writes to the
+ * ones this installer has always made.
+ */
 export function createManagedProviderEntries(
   models: readonly GonkagateModel[],
 ): ManagedOpenAiProviderEntry[] {
@@ -20,9 +29,20 @@ export function createManagedProviderEntries(
     id: model.id,
     name: `${model.name ?? model.id} via GonkaGate`,
     baseUrl: QWEN_CODE_SETUP_CONTRACT.canonicalBaseUrl,
-    description: MANAGED_PROVIDER_DESCRIPTION,
+    description: managedProviderDescription(model),
     envKey: QWEN_CODE_SETUP_CONTRACT.qwenEnvKey,
   }));
+}
+
+/**
+ * The ownership marker must survive verbatim inside every managed description,
+ * because `isManagedProviderEntry` is what lets reruns replace installer-owned
+ * entries instead of clobbering a user's own provider.
+ */
+function managedProviderDescription(model: GonkagateModel): string {
+  return model.description === undefined
+    ? MANAGED_PROVIDER_DESCRIPTION
+    : `${model.description} (${MANAGED_PROVIDER_DESCRIPTION})`;
 }
 
 export function isManagedProviderEntry(value: unknown): boolean {

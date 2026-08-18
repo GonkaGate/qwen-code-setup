@@ -96,8 +96,26 @@ function unavailableSelection(modelId: string): ModelSelectionResult {
   };
 }
 
+/**
+ * Picker labels are built only from what the live catalog actually returned.
+ * A gateway that returns just an id still renders exactly as before; optional
+ * `name` and `context_length` metadata only ever adds detail.
+ */
 function formatModelChoice(model: GonkagateModel): string {
-  return model.name === undefined || model.name === model.id
-    ? model.id
-    : `${model.name} (${model.id})`;
+  const label =
+    model.name === undefined || model.name === model.id
+      ? model.id
+      : `${model.name} (${model.id})`;
+
+  return model.contextLength === undefined
+    ? label
+    : `${label} - ${formatContextLength(model.contextLength)} token context`;
+}
+
+/**
+ * Groups thousands without `toLocaleString`, which silently drops separators on
+ * Node builds without full ICU (`--with-intl=none`, small-icu containers).
+ */
+function formatContextLength(contextLength: number): string {
+  return String(contextLength).replaceAll(/\B(?=(\d{3})+(?!\d))/gu, ",");
 }

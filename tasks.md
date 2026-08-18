@@ -19,6 +19,14 @@ This file is a draft implementation ledger until a human review confirms it is
 complete enough to execute. Do not start runtime implementation from this file
 until the Implementation Start Gate below is satisfied.
 
+This is a historical planning ledger, not the current contract. It still
+describes a curated model registry, a fixed required-model set, and a
+`required_models_unavailable` blocker that were never shipped. The current
+contract is `docs/specs/qwen-code-setup-prd/spec.md`: the authenticated
+`/v1/models` response is the only catalog source of truth, no model ids are
+declared in this repository, and the default is the first model in live
+response order. Where this file disagrees, the PRD wins.
+
 ## Architecture / Quality Bar
 
 The quality bar is `opencode-setup`, adapted for Qwen Code:
