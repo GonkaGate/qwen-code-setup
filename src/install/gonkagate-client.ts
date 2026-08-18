@@ -3,9 +3,19 @@ import { InstallerError } from "./errors.js";
 import type { InstallDependencies } from "./deps.js";
 import { redactSecrets, redactUnknown } from "./redact.js";
 
+/**
+ * A single entry of the authenticated GonkaGate `/v1/models` response.
+ *
+ * `id` is the only field the gateway is guaranteed to return. Every other
+ * field is optional catalog metadata that older gateways omit entirely and
+ * newer gateways may return as `null`, so each one is dropped rather than
+ * defaulted when it is absent, null, or the wrong shape.
+ */
 export interface GonkagateModel {
   readonly id: string;
   readonly name?: string;
+  readonly description?: string;
+  readonly contextLength?: number;
 }
 
 export interface GonkagateModelList {
@@ -118,12 +128,11 @@ export function extractModelsFromModelsResponse(
 
     const modelId = id.trim();
     if (!modelsById.has(modelId)) {
-      const name = record.name;
       modelsById.set(modelId, {
         id: modelId,
-        ...(typeof name === "string" && name.trim() !== ""
-          ? { name: name.trim() }
-          : {}),
+        ...optionalText("name", record.name),
+        ...optionalText("description", record.description),
+        ...optionalContextLength(record),
       });
     }
   }
@@ -139,6 +148,40 @@ export function extractModelsFromModelsResponse(
 
 export function extractModelIdsFromModelsResponse(body: string): string[] {
   return extractModelsFromModelsResponse(body).map((model) => model.id);
+}
+
+/**
+ * Optional catalog metadata never blocks setup: a missing, null, non-string, or
+ * blank value simply leaves the key off the parsed model.
+ */
+function optionalText<Key extends string>(
+  key: Key,
+  value: unknown,
+): Partial<Record<Key, string>> {
+  if (typeof value !== "string" || value.trim() === "") {
+    return {};
+  }
+
+  return { [key]: value.trim() } as Record<Key, string>;
+}
+
+/**
+ * Reads the advertised context window from either the OpenAI-style snake_case
+ * `context_length` or a camelCase `contextLength`. Anything that is not a
+ * positive, finite, integral number - including `null` from a gateway that
+ * does not know the value - is dropped so no downstream consumer ever sees a
+ * fabricated `0`.
+ */
+function optionalContextLength(record: Record<string, unknown>): {
+  contextLength?: number;
+} {
+  const value = record.context_length ?? record.contextLength;
+
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) {
+    return {};
+  }
+
+  return { contextLength: value };
 }
 
 function modelAvailabilityError(message: string): InstallerError {

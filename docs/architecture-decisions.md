@@ -54,6 +54,15 @@ Reasons:
 - the same live ids drive picker, `--model` validation, default selection, and
   `modelProviders.openai[]`
 
+The default is positional: `models[0]` in live response order. GonkaGate owns
+which model that is, so the alternative of a checked-in default id, a
+client-side ranking, or a new default flag on the API was rejected.
+
+Optional `name`, `description`, and `context_length` metadata is treated as
+enrichment, never as a requirement. Gateways that publish only model ids stay
+fully supported, and each field falls back independently instead of failing the
+whole response.
+
 ## Decision 4: Use User Settings `env` For The Durable Secret
 
 Qwen Code resolves provider credentials through `envKey`.

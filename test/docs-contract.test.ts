@@ -1,6 +1,10 @@
 import test from "node:test";
 import { PRD_INSTALL_BLOCKER_CODES } from "../src/install/contracts/blockers.js";
-import { assertMatchesAll, readText } from "./contract-helpers.js";
+import {
+  assertMatchesAll,
+  assertMatchesNone,
+  readText,
+} from "./contract-helpers.js";
 
 test("README states the intended package and honest shipped runtime status", () => {
   const readme = readText("README.md");
@@ -57,6 +61,16 @@ test("product spec preserves Qwen-specific runtime contract", () => {
     /stable version `0\.18\.0`/,
     /QWEN_CODE_SYSTEM_DEFAULTS_PATH/,
     /project `modelProviders` would hide/,
+    /This PRD declares no fixed set of required GonkaGate model ids/,
+    /the v1 default model is `models\[0\]` in live response order/,
+    /Optional Catalog Metadata/,
+    /`context_length` is also accepted as camelCase `contextLength`/,
+  ]);
+
+  assertMatchesNone(spec, [
+    /The v1 required GonkaGate models are/,
+    /The v1 supported model set is exactly/,
+    /Curated Model Policy/,
   ]);
 });
 
@@ -99,6 +113,26 @@ test("model validation docs require authenticated live model discovery", () => {
     /first fetched model/,
     /No checked-in GonkaGate model id list/,
     /`--model`/,
+    /`id` is the only field the installer requires/,
+    /`name` missing or `null` falls back to the model id/,
+    /`description` missing or `null` is omitted/,
+    /`context_length` missing or `null` is omitted/,
+    /camelCase `contextLength`/,
+    /never substitutes\s+`0`, `null`, or a guessed context window/,
+    /The non-interactive default is `models\[0\]`/,
+  ]);
+});
+
+test("AGENTS pins the live-catalog invariants the installer depends on", () => {
+  const agents = readText("AGENTS.md");
+
+  assertMatchesAll(agents, [
+    /no checked-in GonkaGate model id list may become the runtime source of truth/,
+    /no checked-in default, recommended, or required model id may exist/,
+    /`models\[0\]` in live response order/,
+    /must not rank, sort, or prefer models client-side/,
+    /`id` is the only `\/v1\/models` field the installer may require/,
+    /no context window may be written into Qwen Code settings/,
   ]);
 });
 

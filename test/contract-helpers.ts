@@ -22,6 +22,15 @@ export function assertMatchesAll(
   }
 }
 
+export function assertMatchesNone(
+  text: string,
+  patterns: readonly RegExp[],
+): void {
+  for (const pattern of patterns) {
+    assert.doesNotMatch(text, pattern);
+  }
+}
+
 export function listRelativeFiles(rootPath: string): string[] {
   return readdirSync(rootPath, {
     recursive: true,

@@ -13,7 +13,7 @@ The OpenAI-compatible response shape is expected to contain at least:
 
 ```json
 {
-  "data": [{ "id": "provider/model", "name": "Optional display name" }]
+  "data": [{ "id": "provider/model" }]
 }
 ```
 
@@ -26,6 +26,58 @@ with `validated_models_unavailable`, and uses the remaining live models for:
 - `modelProviders.openai[]` writes
 - `model.name`
 - install-state managed model metadata
+
+## Optional Catalog Metadata
+
+`id` is the only field the installer requires. A gateway may also return
+display metadata:
+
+```json
+{
+  "data": [
+    {
+      "id": "provider/model",
+      "object": "model",
+      "created": 1753920000,
+      "owned_by": "gonka",
+      "name": "Provider Model",
+      "description": "What this model is good at.",
+      "context_length": 400000
+    }
+  ]
+}
+```
+
+Each of those extra fields may be missing on a gateway that does not publish
+them yet, or `null` when the gateway does not know the value. The installer
+degrades per field, never per response:
+
+- `name` missing or `null` falls back to the model id, which is what the
+  picker and `modelProviders.openai[]` entries have always used.
+- `description` missing or `null` is omitted, and the managed provider
+  `description` stays exactly the `Managed by @gonkagate/qwen-code-setup`
+  ownership marker. When present it is prefixed to that marker, which the
+  managed-entry check still matches.
+- `context_length` missing or `null` is omitted. It is shown in the picker
+  label when present and dropped when not. The installer never substitutes
+  `0`, `null`, or a guessed context window, and never writes a context window
+  into Qwen Code settings, because the audited `modelProviders.openai[]` entry
+  schema has no field for one.
+- `context_length` is also read from a camelCase `contextLength`. Any value
+  that is not a positive, finite, integral number is treated as absent.
+- `object`, `created`, and `owned_by` are ignored.
+
+An id-only response and a fully enriched response therefore produce identical
+Qwen Code settings; only the picker labels differ.
+
+## Default Model
+
+The non-interactive default is `models[0]`: the first entry of the live
+response, in response order.
+
+The installer does not rank, sort, score, or prefer models, and carries no
+checked-in default model id. GonkaGate changes the default by changing what it
+returns first.
 
 ## Runtime Rule
 

@@ -43,7 +43,7 @@ GonkaGate with the least possible setup work.
 Expected outcome:
 
 - `qwen` runs with `security.auth.selectedType = "openai"`
-- the active `model.name` is a supported GonkaGate model
+- the active `model.name` is a model the live catalog returned for that key
 - Qwen Code can resolve `GONKAGATE_API_KEY`
 - Qwen Code can switch among the live models returned for the user's key
 - GonkaGate settings are durable across terminal sessions
@@ -70,8 +70,8 @@ Interactive happy path:
 4. installer asks for setup scope
 5. installer collects the GonkaGate API key through a hidden prompt
 6. installer calls GonkaGate `/v1/models` with that key
-7. installer verifies that all current live GonkaGate models are available
-8. installer shows the supported GonkaGate model picker
+7. installer parses the live GonkaGate model catalog returned for that key
+8. installer shows a picker containing exactly those models, in response order
 9. installer writes managed Qwen Code user settings with the fetched models in
    the provider catalog
 10. if project scope is selected, installer writes only project activation
@@ -113,7 +113,10 @@ printf '%s' "$GONKAGATE_API_KEY" |
 - v1 supports the live GonkaGate model catalog returned for the user's key
 - v1 fetches GonkaGate models through a separate authenticated `/v1/models`
   request after API-key collection and before rendering the picker
-- v1 writes every supported GonkaGate model into `modelProviders.openai[]`
+- v1 writes every model the live response returned into `modelProviders.openai[]`
+- v1 declares no required, recommended, or default GonkaGate model id
+- v1 treats every `/v1/models` field except `id` as optional metadata
+- the v1 default model is `models[0]` in live response order
 - v1 does not expose arbitrary custom base URLs
 - v1 does not expose arbitrary custom model ids
 - v1 does not mutate shell profiles
@@ -197,7 +200,7 @@ block if project `modelProviders` would hide the user-managed provider catalog.
 The installer must represent GonkaGate through Qwen Code's `openai` auth type.
 It must not invent a separate Qwen provider family.
 
-The installer must not rely only on a checked-in model registry. After collecting a
+The installer must not rely on a checked-in model registry. After collecting a
 safe API key, it must call:
 
 ```http
@@ -208,50 +211,36 @@ Authorization: Bearer gp-...
 This is a separate model-catalog request. It must run before model selection
 and before managed writes.
 
-The v1 required GonkaGate models are:
+This PRD declares no fixed set of required GonkaGate model ids. Whatever the
+authenticated response returns for that key is the catalog for that run.
+Adding, renaming, reordering, or retiring a GonkaGate model must not require a
+change to this repository.
 
-- `deepseek-ai/deepseek-v4-flash-0731`
-- `qwen/qwen3-235b-a22b-instruct-2507-fp8`
-- `moonshotai/Kimi-K2.6`
-- `minimaxai/minimax-m2.7`
+Setup blocks with `validated_models_unavailable` only when the authenticated
+request fails, returns an unparseable body, returns no models at all, or does
+not contain a model id the user explicitly asked for through `--model`. It must
+never filter the response against a checked-in expectation.
 
-If the authenticated `/v1/models` response does not include all current live
-ids, setup must block with `validated_models_unavailable`. It must not silently
-write a partial catalog. If GonkaGate returns additional models, v1 must ignore
-them until the live GonkaGate catalog changes.
-
-User-level managed settings must include fetched models:
+User-level managed settings must include every model the live response
+returned. Ids and display names below are placeholders for live values, not a
+declared catalog:
 
 ```json
 {
   "modelProviders": {
     "openai": [
       {
-        "id": "deepseek-ai/deepseek-v4-flash-0731",
-        "name": "DeepSeek V4 Flash 0731 via GonkaGate",
+        "id": "<first live model id>",
+        "name": "<first live model name or id> via GonkaGate",
         "baseUrl": "https://api.gonkagate.com/v1",
         "description": "Managed by @gonkagate/qwen-code-setup",
         "envKey": "GONKAGATE_API_KEY"
       },
       {
-        "id": "qwen/qwen3-235b-a22b-instruct-2507-fp8",
-        "name": "Qwen3 235B A22B Instruct FP8 via GonkaGate",
+        "id": "<second live model id>",
+        "name": "<second live model name or id> via GonkaGate",
         "baseUrl": "https://api.gonkagate.com/v1",
-        "description": "Managed by @gonkagate/qwen-code-setup",
-        "envKey": "GONKAGATE_API_KEY"
-      },
-      {
-        "id": "moonshotai/Kimi-K2.6",
-        "name": "Kimi K2.6 via GonkaGate",
-        "baseUrl": "https://api.gonkagate.com/v1",
-        "description": "Managed by @gonkagate/qwen-code-setup",
-        "envKey": "GONKAGATE_API_KEY"
-      },
-      {
-        "id": "minimaxai/minimax-m2.7",
-        "name": "MiniMax M2.7 via GonkaGate",
-        "baseUrl": "https://api.gonkagate.com/v1",
-        "description": "Managed by @gonkagate/qwen-code-setup",
+        "description": "<live model description> (Managed by @gonkagate/qwen-code-setup)",
         "envKey": "GONKAGATE_API_KEY"
       }
     ]
@@ -262,7 +251,7 @@ User-level managed settings must include fetched models:
     }
   },
   "model": {
-    "name": "deepseek-ai/deepseek-v4-flash-0731"
+    "name": "<selected live model id>"
   },
   "env": {
     "GONKAGATE_API_KEY": "gp-..."
@@ -403,42 +392,51 @@ Project settings backups must be stored under:
 
 not beside repository files.
 
-## Curated Model Policy
+## Live Model Catalog Policy
 
-The public picker must show only models that are both:
+The public picker must show exactly the models returned by authenticated
+GonkaGate `/v1/models` for the user's key, in the order the response returned
+them. The authenticated response proves what this API key can actually use at
+setup time, and it defines what the installer exposes for that run.
 
-- returned by authenticated GonkaGate `/v1/models`
-- present in the authenticated GonkaGate `/v1/models` response
+There is no curated registry, no supported-model allowlist, and no v1 model
+set declared anywhere in this repository. Every model the response returns is
+written into Qwen Code's managed `modelProviders.openai[]` catalog. One model
+is selected as the setup default through `model.name`, but model support is
+never limited to that default.
 
-The authenticated response defines what the installer exposes for that run. The
-authenticated `/v1/models` response proves what this API key can actually use
-at setup time.
+Runtime `/v1/models` discovery is the only catalog source of truth.
 
-The registry must store:
+### Default Model Selection
 
-- stable key
-- GonkaGate model id
-- display label
-- validation status
-- live response ordering for the `--yes` default
-- Qwen Code compatibility notes
-- optional Qwen generation config fragments
-- validation evidence date
+The `--yes` and non-interactive default is `models[0]`: the first entry of the
+live response, in response order.
 
-The v1 supported model set is exactly:
+The installer must not rank, sort, score, or prefer models client-side, and
+must not carry a checked-in default model id. Response order is the entire
+rule, so GonkaGate changes the default by changing what it returns first.
 
-- `deepseek-ai/deepseek-v4-flash-0731`
-- `qwen/qwen3-235b-a22b-instruct-2507-fp8`
-- `moonshotai/Kimi-K2.6`
-- `minimaxai/minimax-m2.7`
+### Optional Catalog Metadata
 
-All of them must be written into Qwen Code's managed `modelProviders.openai[]`
-catalog. One model may be selected as the setup default through `model.name`,
-but model support is not limited to that default.
-`deepseek-ai/deepseek-v4-flash-0731` is the default GonkaGate model, and live
-`/v1/models` ordering keeps it first for the `--yes` default.
+Only `id` is guaranteed. Every richer field is optional and may be absent on an
+older gateway or `null` on a newer one, so the installer must degrade cleanly
+per field rather than per response:
 
-Runtime `/v1/models` discovery is the runtime catalog source of truth.
+| Field                           | When present                                   | When absent or `null`                  |
+| ------------------------------- | ---------------------------------------------- | -------------------------------------- |
+| `name`                          | picker label and managed provider `name`       | falls back to the model `id`           |
+| `description`                   | prefixed to the managed provider `description` | omitted; ownership marker stands alone |
+| `context_length`                | appended to the picker label as a token count  | omitted; nothing is written            |
+| `object`, `created`, `owned_by` | ignored                                        | ignored                                |
+
+`context_length` is also accepted as camelCase `contextLength`. A value that is
+not a positive, finite, integral number is treated as absent. The installer
+must never substitute `0`, `null`, or an invented context window, and must
+never write a context window into Qwen Code settings, because the audited
+`modelProviders.openai[]` entry schema has no field for one.
+
+An id-only response must therefore produce the same managed writes as a fully
+enriched response, differing only in display detail.
 
 ## CLI Contract
 
@@ -633,6 +631,8 @@ Docs must stay explicit that Qwen Code is configured through
 
 ## Non-Goals
 
+- a checked-in GonkaGate model catalog, default model id, or context-window table
+- client-side model ranking, sorting, scoring, or preference heuristics
 - arbitrary custom provider setup
 - arbitrary custom model id setup
 - arbitrary custom base URL setup
@@ -659,6 +659,10 @@ The first runtime implementation is complete only when:
 - live model picker exposes the authenticated GonkaGate response
   models when the authenticated response confirms availability
 - managed provider catalog writes all current live GonkaGate models
+- the non-interactive default resolves to `models[0]` in live response order,
+  proven by a test that reorders the response
+- an id-only `/v1/models` response produces the same managed writes as an
+  enriched one, proven by tests for both wire shapes
 - duplicate model/provider conflicts block safely
 - durable verification is implemented
 - current-session shadowing diagnostics are implemented

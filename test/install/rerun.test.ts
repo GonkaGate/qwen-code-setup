@@ -80,7 +80,7 @@ test("rerun updates managed model without duplicating catalog or deleting unrela
       providers.filter((provider) =>
         String(provider.description).includes("Managed by"),
       ).length,
-      4,
+      3,
     );
     assert.equal(
       (settings.model as Record<string, unknown>).name,

@@ -97,6 +97,10 @@ test("runtime source cannot depend on a checked-in model registry", () => {
     runtimeSource,
     /CURATED_MODEL_REGISTRY|getRequiredGonkagateModelIds|getValidatedModels|requiredGonkagateModelCount/,
   );
+  assert.doesNotMatch(
+    runtimeSource,
+    /DEFAULT_MODEL|RECOMMENDED_MODEL|REQUIRED_MODEL|DEFAULT_CONTEXT_LENGTH|FALLBACK_CONTEXT_LENGTH/,
+  );
   assert.match(
     runtimeSource,
     /modelCatalogSource: "authenticated \/v1\/models"/,

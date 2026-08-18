@@ -56,11 +56,18 @@ settings. Use `--json` for machine-readable, redacted output.
 
 ## Supported Models
 
-The installer has no checked-in user-facing model catalog. After collecting the
-GonkaGate API key, it calls authenticated
-`GET https://api.gonkagate.com/v1/models` and uses the returned model ids and
-names as the source of truth for the picker, `--model` validation, default
-selection, and Qwen Code provider writes.
+The installer has no checked-in user-facing model catalog and no default model
+id. After collecting the GonkaGate API key, it calls authenticated
+`GET https://api.gonkagate.com/v1/models` and uses the returned models as the
+source of truth for the picker, `--model` validation, default selection, and
+Qwen Code provider writes. The non-interactive default is the first model in
+the live response, so GonkaGate changes it without a release here.
+
+Only `id` is required. Optional `name`, `description`, and `context_length`
+metadata is used for display when the gateway returns it and simply omitted
+when it does not, so setup works the same against a gateway that returns bare
+model ids. See [model validation](docs/model-validation.md) for the per-field
+fallbacks.
 
 ## Known Qwen Code Baseline
 
