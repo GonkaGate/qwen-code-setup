@@ -112,6 +112,10 @@ function formatModelChoice(model: GonkagateModel): string {
     : `${label} - ${formatContextLength(model.contextLength)} token context`;
 }
 
+/**
+ * Groups thousands without `toLocaleString`, which silently drops separators on
+ * Node builds without full ICU (`--with-intl=none`, small-icu containers).
+ */
 function formatContextLength(contextLength: number): string {
-  return contextLength.toLocaleString("en-US");
+  return String(contextLength).replaceAll(/\B(?=(\d{3})+(?!\d))/gu, ",");
 }

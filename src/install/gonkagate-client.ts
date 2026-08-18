@@ -175,13 +175,15 @@ function optionalText<Key extends string>(
 function optionalContextLength(record: Record<string, unknown>): {
   contextLength?: number;
 } {
-  const value = record.context_length ?? record.contextLength;
-
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) {
-    return {};
+  // Validate each spelling independently: `??` would let an invalid snake_case
+  // value (0, "400000") suppress a perfectly good camelCase one.
+  for (const value of [record.context_length, record.contextLength]) {
+    if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) {
+      return { contextLength: value };
+    }
   }
 
-  return { contextLength: value };
+  return {};
 }
 
 function modelAvailabilityError(message: string): InstallerError {

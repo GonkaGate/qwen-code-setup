@@ -101,6 +101,14 @@ test("runtime source cannot depend on a checked-in model registry", () => {
     runtimeSource,
     /DEFAULT_MODEL|RECOMMENDED_MODEL|REQUIRED_MODEL|DEFAULT_CONTEXT_LENGTH|FALLBACK_CONTEXT_LENGTH/,
   );
+  // Identifier-name checks only catch a reintroduced CONSTANT. These catch the
+  // literal itself: a checked-in "vendor/model" id (excluding file paths), and
+  // any context window assigned from a number rather than read from the wire.
+  assert.doesNotMatch(
+    runtimeSource,
+    /["'][a-z0-9][\w.-]*\/[\w.-]*(?:qwen|kimi|minimax|deepseek|llama|gpt|claude)[\w.-]*(?<!\.(?:md|ts|js|json|mjs|cjs|yml|yaml))["']/i,
+  );
+  assert.doesNotMatch(runtimeSource, /context_?[Ll]ength\s*[:=]\s*\d/);
   assert.match(
     runtimeSource,
     /modelCatalogSource: "authenticated \/v1\/models"/,

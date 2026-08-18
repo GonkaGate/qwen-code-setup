@@ -661,8 +661,9 @@ The first runtime implementation is complete only when:
 - managed provider catalog writes all current live GonkaGate models
 - the non-interactive default resolves to `models[0]` in live response order,
   proven by a test that reorders the response
-- an id-only `/v1/models` response produces the same managed writes as an
-  enriched one, proven by tests for both wire shapes
+- an id-only `/v1/models` response installs the same model, provider, transport
+  and secret binding as an enriched one, differing only in the `name` and
+  `description` display fields, proven by tests for both wire shapes
 - duplicate model/provider conflicts block safely
 - durable verification is implemented
 - current-session shadowing diagnostics are implemented

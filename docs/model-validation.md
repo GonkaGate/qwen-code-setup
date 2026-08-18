@@ -67,8 +67,14 @@ degrades per field, never per response:
   that is not a positive, finite, integral number is treated as absent.
 - `object`, `created`, and `owned_by` are ignored.
 
-An id-only response and a fully enriched response therefore produce identical
-Qwen Code settings; only the picker labels differ.
+An id-only response and a fully enriched response therefore install the same
+model, against the same provider, with the same transport and the same secret
+binding. The two are not byte-identical: `name` and `description` are display
+fields that are persisted into `modelProviders.openai[]`, so an enriched
+response writes `"DeepSeek V4 Flash 0731 via GonkaGate"` where an id-only one
+writes `"deepseek-ai/deepseek-v4-flash-0731 via GonkaGate"`, and prefixes the
+catalog description ahead of the ownership marker. Nothing that affects which
+model is used or how it is reached differs.
 
 ## Default Model
 
