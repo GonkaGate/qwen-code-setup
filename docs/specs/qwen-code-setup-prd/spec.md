@@ -210,6 +210,7 @@ and before managed writes.
 
 The v1 required GonkaGate models are:
 
+- `deepseek-ai/deepseek-v4-flash-0731`
 - `qwen/qwen3-235b-a22b-instruct-2507-fp8`
 - `moonshotai/Kimi-K2.6`
 - `minimaxai/minimax-m2.7`
@@ -225,6 +226,13 @@ User-level managed settings must include fetched models:
 {
   "modelProviders": {
     "openai": [
+      {
+        "id": "deepseek-ai/deepseek-v4-flash-0731",
+        "name": "DeepSeek V4 Flash 0731 via GonkaGate",
+        "baseUrl": "https://api.gonkagate.com/v1",
+        "description": "Managed by @gonkagate/qwen-code-setup",
+        "envKey": "GONKAGATE_API_KEY"
+      },
       {
         "id": "qwen/qwen3-235b-a22b-instruct-2507-fp8",
         "name": "Qwen3 235B A22B Instruct FP8 via GonkaGate",
@@ -254,7 +262,7 @@ User-level managed settings must include fetched models:
     }
   },
   "model": {
-    "name": "qwen/qwen3-235b-a22b-instruct-2507-fp8"
+    "name": "deepseek-ai/deepseek-v4-flash-0731"
   },
   "env": {
     "GONKAGATE_API_KEY": "gp-..."
@@ -419,13 +427,16 @@ The registry must store:
 
 The v1 supported model set is exactly:
 
+- `deepseek-ai/deepseek-v4-flash-0731`
 - `qwen/qwen3-235b-a22b-instruct-2507-fp8`
 - `moonshotai/Kimi-K2.6`
 - `minimaxai/minimax-m2.7`
 
-All three must be written into Qwen Code's managed `modelProviders.openai[]`
+All of them must be written into Qwen Code's managed `modelProviders.openai[]`
 catalog. One model may be selected as the setup default through `model.name`,
 but model support is not limited to that default.
+`deepseek-ai/deepseek-v4-flash-0731` is the default GonkaGate model, and live
+`/v1/models` ordering keeps it first for the `--yes` default.
 
 Runtime `/v1/models` discovery is the runtime catalog source of truth.
 

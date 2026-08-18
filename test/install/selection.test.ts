@@ -22,10 +22,7 @@ test("--yes selects the first live model after availability", async () => {
 
   assert.equal(result.ok, true);
   if (result.ok) {
-    assert.equal(
-      result.selectedModelId,
-      "qwen/qwen3-235b-a22b-instruct-2507-fp8",
-    );
+    assert.equal(result.selectedModelId, "deepseek-ai/deepseek-v4-flash-0731");
     assert.equal(result.pickerRendered, false);
   }
 });

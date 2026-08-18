@@ -68,7 +68,7 @@ test("managed user mutation preserves unrelated settings and writes all managed 
       "gp-user-secret",
     );
     const providers = getOpenAiProviders(result.settings);
-    assert.equal(providers.length, 5);
+    assert.equal(providers.length, 6);
     for (const managed of createManagedProviderEntries([
       ...LIVE_MODELS,
       UNKNOWN_LIVE_MODEL,
@@ -100,7 +100,7 @@ test("managed user mutation replaces prior managed entries without duplicates", 
     assert.equal(rerun.ok, true);
     if (rerun.ok) {
       const providers = getOpenAiProviders(rerun.settings);
-      assert.equal(providers.length, 3);
+      assert.equal(providers.length, 4);
       assert.equal(
         getPath(rerun.settings, ["model", "name"]),
         "moonshotai/Kimi-K2.6",

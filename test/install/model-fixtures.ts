@@ -1,6 +1,7 @@
 import type { GonkagateModel } from "../../src/install/gonkagate-client.js";
 
 export const LIVE_MODELS = [
+  { id: "deepseek-ai/deepseek-v4-flash-0731", name: "DeepSeek V4 Flash" },
   { id: "qwen/qwen3-235b-a22b-instruct-2507-fp8", name: "Qwen3 235B" },
   { id: "moonshotai/Kimi-K2.6", name: "Kimi K2.6" },
   { id: "minimaxai/minimax-m2.7", name: "MiniMax M2.7" },
